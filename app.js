@@ -147,7 +147,7 @@ const avg=(hs,k)=>{const v=hs.map(h=>latest(h,k)).filter(x=>x!==undefined);retur
 const analysis=()=>{place();return '<h2>Analysis</h2>'+S.apiaries.map(a=>{const hs=S.hives.filter(h=>h.apiary==a.id);
  return `<h2>${esc(a.name)}</h2>`+card(`${hs.length} hives, ${hs.reduce((n,h)=>n+h.logs.length,0)} inspections<small>Average brood frames: ${avg(hs,'brood')}. Average stores frames: ${avg(hs,'stores')}. Hives needing attention: ${hs.filter(h=>alerts(h).length).length}.</small>`)
  +hs.map(h=>{const last=byDate(h.logs).pop(),seen=byDate(h.logs).reverse().find(x=>x.queen=='Seen'||x.eggs=='Seen');
- return card(`<b>${esc(h.name)}</b><p class="${alerts(h).length?'warn':''}">${esc(alerts(h).join(', ')||'No warnings')}</p><small>Last inspected: ${last?nice(last.date):'never'}. Queen or eggs last seen: ${seen?nice(seen.date):'not recorded'}.</small><small>Health: ${esc(latest(h,'health')||'not recorded')}. Varroa: ${esc(latest(h,'varroa')||'not recorded')}. Temperament: ${esc(latest(h,'temper')||'not recorded')}.</small>${chart(h,'brood','Brood frames')}${chart(h,'stores','Stores frames')}${chart(h,'mites','Varroa count')}`)}).join('')}).join('')+btn('Download all inspections (spreadsheet)','csv','','p')};
+ return card(`<b>${esc(h.name)}</b><p class="${alerts(h).length?'warn':''}">${esc(alerts(h).join(', ')||'No warnings')}</p><small>Last inspected: ${last?nice(last.date):'never'}. Queen or eggs last seen: ${seen?nice(seen.date):'not recorded'}.</small><small>Health: ${esc(latest(h,'health')||'not recorded')}. Varroa: ${esc(latest(h,'varroa')||'not recorded')}. Temperament: ${esc(latest(h,'temper')||'not recorded')}.</small>${chart(h,'brood','Brood frames')}${chart(h,'stores','Stores frames')}${chart(h,'mitesday','Daily mite drop')}`)}).join('')}).join('')+btn('Download Excel file','xlsx','','p')};
 const help=views.Help,backup=views.Backup,hv=views.Hives,shop=views.Shop,costs=views.Costs;
 Object.keys(views).forEach(k=>delete views[k]);
 Object.assign(views,{Home:()=>{place();return '<h2>Apiaries</h2>'+S.apiaries.map(a=>{const hs=S.hives.filter(h=>h.apiary==a.id),n=hs.filter(h=>alerts(h).length).length;
@@ -215,5 +215,73 @@ Object.assign(actions,{guide:()=>{open('Swarm options','<small>Do not remove sup
 const log1=actions.log;
 actions.log=id=>{log1(id);$('f').querySelector('fieldset').insertAdjacentHTML('beforebegin',r('swarmed'))};
 const an=views.Analysis;views.Analysis=()=>an()+'<h2>Swarm watch</h2>'+S.hives.map(h=>card(`<b>${esc(h.name)}</b>${swarmTag(h)}`)).join('');
+
+document.head.insertAdjacentHTML('beforeend','<style>:root{--mute:#574b42}body{font-size:19px}small{font-size:16px}nav{padding-left:2px;padding-right:2px}nav button{font-size:14px;min-height:58px;padding:8px 0}input[type=radio],input[type=checkbox]{width:24px!important;height:24px;min-height:0;vertical-align:middle}fieldset label{display:inline-block;width:auto;padding:8px 0}.panel{border-left:5px solid var(--honey);padding-left:10px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.grid label{display:block;text-align:center;margin:0;font-size:16px}details summary{padding:10px 0;font-weight:700}</style>');
+Q.qc=['Queen cells',['No','Yes']];Q.varroa=['Varroa',['N/A','Low','High','Yes']];Q.feed=['Feeding',['No','Yes']];
+Object.assign(N,{qctype:'Queen cell type',diseases:'Diseases',feedtype:'Feed',feedn:'Amount fed',mitedays:'Days counted',mitesday:'Daily mite drop',mites:'Total mite count',supers:'Supers on hive'});
+KIT.push('Rapid Feeder','Contact Feeder');
+S.feeds??=['Granulated sugar','Invertbee syrup','Fondant'];
+const DIS=['Varroa or deformed wings','American foulbrood (AFB)','European foulbrood (EFB)','Chalkbrood','Sacbrood','Nosema or dysentery','Chronic bee paralysis','Wax moth','Small hive beetle'];
+const ticks=(n,list,type='checkbox')=>list.map(v=>`<label style="display:block"><input type="${type}" name="${n}" value="${esc(v)}"> ${esc(v)}</label>`).join('');
+const panel=(n,v,h)=>`<div class="panel" data-for="${n}" data-val="${v}" hidden>${h}</div>`;
+const supersOn=h=>{const v=latest(h,'supers');return v!==undefined?+v:Math.max(0,h.logs.flatMap(l=>l.kit||[]).reduce((n,k)=>n+(k=='Added Super'?1:k=='Removed Super'?-1:0),0))};
+reveal=()=>{const f=$('f'),on=n=>f.querySelector(`[name="${n}"]:checked`)?.value;
+ f.querySelectorAll('.panel').forEach(p=>p.hidden=on(p.dataset.for)!=p.dataset.val);
+ f.querySelectorAll('fieldset input[type=radio]:checked').forEach(i=>{if(['qc','health','varroa','feed','feedtype','temper'].includes(i.name))return;const fs=i.closest('fieldset');if(!fs.querySelector('textarea'))fs.insertAdjacentHTML('beforeend',`<textarea name="${i.name}_info" rows="2" style="width:100%" placeholder="More information" aria-label="More information"></textarea>`)});
+ const m=f.elements.mites,d=f.elements.mitedays;if(m&&$('md'))$('md').textContent=m.value&&+d.value>0?`Daily mite drop: ${(m.value/d.value).toFixed(1)}`:'Enter both to see the daily drop'};
+const heard1=heard0;heard=t=>{heard1(t);const x=t.toLowerCase(),f=$('f'),tick=(n,v)=>{const e=[...f.querySelectorAll(`[name="${n}"]`)].find(i=>i.value==v);if(e)e.checked=true};
+ if(/no queen cells/.test(x))tick('qc','No');else for(const [w,v] of [['swarm cell','Swarm'],['play cup','Play cups'],['supersedure','Supersedure']])if(x.includes(w)){tick('qc','Yes');tick('qct',v)}
+ if(/no feed/.test(x))tick('feed','No');else if(/\b(fed|syrup|fondant)\b/.test(x))tick('feed','Yes');
+ const a=x.match(/(?:temper|temperament|aggression) (?:is )?(10|[1-9])\b/),e=a&&[...f.querySelectorAll('[name=temper]')].find(i=>parseInt(i.value)==a[1]);if(e)e.checked=true;
+ for(const k of ['Rapid Feeder','Contact Feeder'])for(const [w,l] of [['added','Added'],['removed','Removed']])if(new RegExp(w+' (a |the )?'+k.toLowerCase()).test(x))kit.push(l+' '+k);showKit();reveal()};
+const scale=[10,9,8,7,6,5,4,3,2,1].map(n=>n+' '+['Severe','Hot','Touchy','Calm','Docile'][Math.ceil(n/2)-1]);
+actions.log=id=>{const h=S.hives.find(x=>x.id==id);kit=[];pics=[];
+ open('Inspect '+esc(h.name),`<p><button type="button" id="mic" class="p" data-a="mic">Record by voice</button></p>`
+ +field('date','Date',today(),'date','required')+field('time','Time',new Date().toTimeString().slice(0,5),'time')+field('weather','Weather')+field('temp','Temperature °C','','number','step="any"')
+ +r('swarmed')+r('queen')+r('eggs')+r('qc')+panel('qc','Yes',num('qcn','Number of queen cells')+'<fieldset><legend>Type</legend>'+ticks('qct',['Play cups','Supersedure','Swarm'])+'</fieldset>')
+ +q('brood')+q('stores')+r('room')
+ +r('health')+panel('health','Concern','<fieldset><legend>Tick all that apply</legend>'+ticks('dis',DIS)+'</fieldset><label>Details<textarea name="health_info" rows="3"></textarea></label><small class="warn">AFB, EFB or small hive beetle suspected? Tell the National Bee Unit straight away: 0300 303 0094.</small>')
+ +r('varroa')+panel('varroa','Yes',num('mites','Total mite count')+num('mitedays','Number of days counted')+'<p id="md">Enter both to see the daily drop</p>')
+ +'<fieldset><legend>Aggression (10 is docile, 1 is severe)</legend><div class="grid">'+scale.map(v=>`<label><input type="radio" name="temper" value="${v}"><br>${v}</label>`).join('')+'</div><small>10–9 stay on comb. 8–7 occasional head-butts. 6–5 running, a few stings. 4–3 follow you. 2–1 safety hazard.</small></fieldset>'
+ +r('feed')+panel('feed','Yes','<fieldset><legend>What did you feed?</legend>'+ticks('feedtype',S.feeds,'radio')+'</fieldset>'+field('amt','Amount','','number','min="0" step="any"')+pick('unit','Unit',['g','kg','ml','litres']))
+ +`<p><b>Supers on hive before this visit: ${supersOn(h)}</b></p>`+field('supers','Supers on hive now',supersOn(h),'number','min="0"')
+ +`<fieldset><legend>Added or removed equipment</legend><select id="ke" aria-label="Equipment">${KIT.map(k=>`<option>${k}</option>`).join('')}</select> ${btn('Added','kit','Added')} ${btn('Removed','kit','Removed')}<div id="kl"></div></fieldset>`
+ +'<label>Comments<textarea name="note" rows="4"></textarea></label><label>Take photos<input type="file" id="ph" accept="image/*" capture="environment"></label><small id="pc"></small>',
+ d=>{const all=n=>[...$('f').querySelectorAll(`[name=${n}]:checked`)].map(e=>e.value),t=all('qct');
+  if(d.qc=='Yes'){d.qctype=t;d.qc=['Swarm','Supersedure','Play cups'].find(v=>t.includes(v))||'Yes'}else delete d.qcn;
+  if(d.health=='Concern')d.diseases=all('dis');else delete d.health_info;
+  if(d.varroa=='Yes'&&d.mites&&+d.mitedays>0)d.mitesday=(d.mites/d.mitedays).toFixed(1);else{delete d.mites;delete d.mitedays}
+  if(d.feed=='Yes'&&d.amt)d.feedn=d.amt+' '+d.unit;if(d.feed!='Yes')delete d.feedtype;
+  delete d.qct;delete d.dis;delete d.amt;delete d.unit;delete d.photos;
+  const mine=pics,log={id:uid(),...d,kit:[...kit],photos:mine.map(()=>uid())};h.logs.push(log);
+  mine.forEach(async(p,i)=>{try{const b=await p;await store('readwrite',o=>o.put(b,log.photos[i]))}catch{alert('A photo could not be saved.')}})});
+ weather(h)};
+const bump=(k,n)=>{const e=$('f').elements.supers;if(k=='Super'&&e)e.value=Math.max(0,+e.value+n)};
+actions.kit=a=>{const k=$('ke').value;kit.push(a+' '+k);bump(k,a=='Added'?1:-1);showKit()};
+actions.delkit=i=>{const [k]=kit.splice(+i,1);bump(k.replace(/^\w+ /,''),k.startsWith('Added')?-1:1);showKit()};
+actions.feeds=()=>open('Feed settings','<label>Your feeds, one per line<textarea name="list" rows="6">'+esc(S.feeds.join('\n'))+'</textarea></label>',d=>{S.feeds=d.list.split('\n').map(x=>x.trim()).filter(Boolean)});
+const link=(t,u)=>`<p><a href="${u}" target="_blank" rel="noopener">${t} ›</a></p>`;
+const BB='https://nationalbeeunit.com',GOV='https://www.gov.uk/guidance/honey-bees-protecting-them-from-pests-and-diseases';
+const INFO=[['Varroa mite','Deformed wings, weak bees, patchy brood.','Count the mite drop and use an authorised treatment.'],['American foulbrood (notifiable)','Sunken, holed cappings; ropy larvae.','Call the National Bee Unit. Do not move or treat the colony.'],['European foulbrood (notifiable)','Twisted, discoloured open larvae.','Call the National Bee Unit. Do not move or treat the colony.'],['Chalkbrood','Hard white or grey mummified larvae.','Improve ventilation, replace affected comb, consider re-queening.'],['Sacbrood','Larvae like a fluid-filled sac.','Keep the colony strong; re-queen if it persists.'],['Nosema','Dysentery, slow spring build-up.','Change old comb and keep colonies strong.'],['Chronic bee paralysis','Trembling, hairless dark bees, dead bees outside.','Give space and ask your association for advice.'],['Wax moth','Webbing and tunnels in comb.','Keep colonies strong; store spare frames cold and airy.'],['Small hive beetle (notifiable)','Small dark beetles, slimy comb.','Call the National Bee Unit at once.']];
+const resources=()=>{const i=S.inspector||{};return '<h2>Resources</h2>'
++card('<b class="warn">Asian hornet: report sightings at once</b>'+link('How to report and get the Asian Hornet Watch app','https://aphascience.blog.gov.uk/2023/09/06/hunting-for-the-asian-hornet')+link('BBKA Asian hornet hub','https://bbka.org.uk/asian-hornet')+link('Sightings map','https://www.bbka.org.uk/asian-hornet-incursion-map'))
++card('<b>My association</b>'+link('Petersfield Beekeepers','https://petersfieldbeekeepers.org.uk/'))
++card('<b>Official help</b>'+link('National Bee Unit and BeeBase',BB)+link('Find your bee inspector',BB+'/contact-us')+'<p><a href="tel:03003030094">Call 0300 303 0094</a></p>'+link('Pests and diseases guide',GOV)+link('Bee health and notifiable pests','https://www.gov.uk/bee-health')+link('BBKA','https://www.bbka.org.uk')+`<p>My inspector: ${esc(i.name||'not added')} ${esc(i.phone||'')}</p>`+btn('Edit inspector','inspector'))
++card('<b>Common diseases</b>'+INFO.map(([n,a,b])=>`<details><summary>${n}</summary><p>Signs: ${a}</p><p>Action: ${b}</p></details>`).join(''))+btn('Swarm options','guide','','p')};
+actions.xlsx=async()=>{if(!window.XLSX)try{await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)})}catch{return alert('Connect to the internet and try again.')}
+ place();const ap=h=>S.apiaries.find(a=>a.id==h.apiary)?.name||'',hs=[...S.hives].sort((a,b)=>(ap(a)+a.name).localeCompare(ap(b)+b.name)),wb=XLSX.utils.book_new();
+ const sheet=(name,rows)=>{if(rows.length<2)return;const w=XLSX.utils.aoa_to_sheet(rows);w['!cols']=rows[0].map(c=>({wch:Math.max(14,String(c).length+2)}));w['!autofilter']={ref:w['!ref']};XLSX.utils.book_append_sheet(wb,w,name)};
+ const txt=v=>[].concat(v??'').join('; '),keys=[...new Set(['date','time','weather','temp','swarmed','queen','eggs','qc','qctype','qcn','brood','stores','room','health','diseases','health_info','varroa','mites','mitedays','mitesday','temper','feed','feedtype','feedn','supers','kit','note',...Object.keys(Q).map(k=>k+'_info')])];
+ const names={date:'Date',time:'Time',weather:'Weather',temp:'Temp °C',kit:'Equipment changes',note:'Comments',health_info:'Health details'};
+ sheet('Hive summary',[['Apiary','Hive','Setup','Queen year','Supers','Inspections','Last inspected','Swarm status','Warnings'],...hs.map(h=>[ap(h),h.name,h.brood,h.qyear||'',supersOn(h),h.logs.length,nice(byDate(h.logs).at(-1)?.date),swarm(h).t,alerts(h).join('; ')])]);
+ sheet('Inspections',[['Apiary','Hive',...keys.map(k=>names[k]||Q[k]?.[0]||N[k]||(Q[k.replace('_info','')]?.[0]+' details'))],...hs.flatMap(h=>byDate(h.logs).map(l=>[ap(h),h.name,...keys.map(k=>txt(l[k]))]))]);
+ sheet('Apiaries',[['Apiary','Location'],...S.apiaries.map(a=>[a.name,a.loc||''])]);
+ sheet('Shopping',[['Item','Quantity','Supplier'],...S.shop.map(x=>[x.item,x.qty,x.from])]);
+ sheet('Costs',[['Date','Item','Category','Supplier','Amount £'],...S.costs.map(c=>[c.date,c.item,c.cat,c.from,c.amt])]);
+ XLSX.writeFile(wb,`HiveMinder-${today()}.xlsx`)};
+document.addEventListener('input',e=>{if(['mites','mitedays'].includes(e.target.name))reveal()});
+const an2=views.Analysis,hv2=views.Hives,home=()=>{place();return '<h2>My apiaries</h2>'+S.apiaries.map(a=>{const hs=S.hives.filter(h=>h.apiary==a.id);return card(`<b>${esc(a.name)}</b><small>${hs.length} hives</small><p>${btn('Open','go',a.id,'p')}</p><div class="row">${btn('Edit','apiary',a.id)}${btn('Delete','delap',a.id)}</div>`)}).join('')+btn('Add apiary','apiary','','p')+'<p>'+btn('Feed settings','feeds')+'</p>'};
+Object.keys(views).forEach(k=>delete views[k]);
+Object.assign(views,{Home:home,Hives:hv2,Analysis:an2,Resources:resources,Export:()=>'<h2>Export</h2>'+card('<p>All your records in an Excel file, with a separate tab for each type.</p>'+btn('Download Excel file','xlsx','','p'))+backup()});
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
