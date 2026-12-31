@@ -1,0 +1,28 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HiveMinder</title>
+<meta name="theme-color" content="#f3ece7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HiveMinder">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f3ece7;--card:#fffdfb;--ink:#2e2620;--mute:#776a60;--honey:#e3a21a;--line:#e3d8cf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,header{max-width:560px;margin:auto;padding:0 16px}
+header{padding-top:calc(20px + env(safe-area-inset-top))}h1{margin:0;font:700 34px Georgia,serif}
+h2{font:700 22px Georgia,serif}main{padding-bottom:110px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+small{color:var(--mute);display:block}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);padding:10px 12px;background:var(--card)}
+button.p{background:var(--honey);border-color:var(--honey);font-weight:600}
+label{display:block;margin:10px 0;color:var(--mute)}label>*{display:block;width:100%;margin-top:4px;color:var(--ink)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0}nav .on{background:var(--honey);font-weight:700}
+dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(520px,94vw);padding:18px}
+.done span{text-decoration:line-through;opacity:.5}
+</style></head><body>
+<header><h1>HiveMinder</h1></header><main id="v"></main>
+<nav id="n"></nav>
+<dialog id="d"><form method="dialog" id="f"></form></dialog>
+<script src="app.js"></script></body></html>
