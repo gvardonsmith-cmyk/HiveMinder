@@ -403,3 +403,13 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 const hvsim=views.Hives;views.Hives=()=>hvsim().replace('leave this screen.</small></details>','leave this screen.</small></details><div class="card"><button type="button" class="p" data-a="vhm">🐝 Virtual Hive Manager</button><small>Practise inspections without real bees.</small></div>');
 actions.vhm=()=>{if(window.VHM)return window.VHM();const e=document.createElement('script');e.src='sim.js';e.onload=()=>window.VHM();e.onerror=()=>{e.remove();alert('Could not load. Check sim.js is uploaded and you are online.')};document.head.append(e)};
 draw();
+
+const EDU=[['1. Bee Basics','Start: before or in your first season','Beginners’ course with your local association: the bee year, equipment and safe handling.'],
+['2. Basic Assessment','After at least 12 months keeping bees','Practical hive handling, frame making and questions on basic theory and disease.'],
+['3. Honey Bee Health Certificate','After the Basic Assessment','Practical assessment of pests and diseases. A good step before General Husbandry.'],
+['4. Written modules','About 2 years’ experience advised. Sittings usually March and November','1 Management · 2 Products and forage · 3 Pests, diseases and poisoning · 5 Biology · 6 Behaviour · 7 Selection and breeding · 8 Management, health and history (take last). Modules 1, 2, 3 plus one of 5, 6 or 7 give the Intermediate Theory Certificate; all seven give the Advanced Theory Certificate.'],
+['5. General Husbandry Certificate','About 5 years’ beekeeping, with Basic passed','Assessment of your apiary, equipment and colony management.'],
+['6. Advanced Husbandry Certificate','About 2 years after General Husbandry','Deeper practical assessment, including disease, anatomy and pollen.'],
+['7. Master Beekeeper','Several years of study','The top award. Routes combine advanced practical and theory passes: confirm the current rule with the BBKA.']];
+const edr=views.Resources;views.Resources=()=>edr()+'<h2>Education pathway</h2>'+EDU.map(([t,w,d])=>`<details class="card"><summary>${t}</summary><small>${w}</small><p>${d}</p></details>`).join('')+card('<small>Summary from beekeeping association pages. Rules and timings change, so check before applying.</small><p><a href="https://www.bbka.org.uk" target="_blank" rel="noopener">BBKA website ›</a></p><p><a href="https://hampshirebeekeepers.org.uk/further-training/" target="_blank" rel="noopener">Hampshire training and courses ›</a></p>');
+draw();
