@@ -191,26 +191,35 @@ function swarm(h){const l=byDate(h.logs),x=l.at(-1),m=new Date().getMonth()+1;
  if(m>=4&&m<=7)add(15,'Swarming season');else if(x.qc!='Swarm')n=Math.round(n/2);
  return n>=60?{c:'#b3261e',t:'High swarm risk',why}:n>=30?{c:'#9a5b00',t:'Watch: swarm risk rising',why}:{c:'#2f6b34',t:'Low swarm risk',why}}
 function swarmTag(h){const r=swarm(h);return `<div style="border-left:8px solid ${r.c};padding:4px 10px;margin:10px 0"><b style="color:${r.c}">${r.t}</b><small>${esc(r.why.join('. '))}</small>${btn('Swarm options','guide')}</div>`}
-const pic=(stands,alt)=>`<svg viewBox="0 0 300 130" style="width:100%" role="img" aria-label="${alt}">${stands.map(([name,boxes],i)=>{const w=300/stands.length,x=i*w+8;return boxes.map((t,j)=>`<rect x="${x}" y="${82-j*30}" width="${w-16}" height="28" rx="4" fill="${/Super/.test(t)?'#f6d27a':'#e3a21a'}" stroke="#2e2620" stroke-width="2"/><text x="${x+w/2-8}" y="${101-j*30}" text-anchor="middle" font-size="11" fill="#2e2620">${t}</text>`).join('')+`<text x="${x+w/2-8}" y="125" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">${name}</text>`}).join('')}</svg>`;
+const pic=(stands,alt)=>{const n=Math.max(...stands.map(x=>x[1].length)),H=n*54+62;return `<svg viewBox="0 0 320 ${H}" style="width:100%;background:#fff;border-radius:12px;color:#2e2620" role="img" aria-label="${alt}">${stands.map(([place,boxes],i)=>{const w=320/stands.length,x=i*w+6,bw=w-12,base=H-32;
+ return boxes.map((b,j)=>{const [t,d='']=b.split('|'),y=base-(j+1)*54,sup=/Super/.test(t),nuc=/Nuc/.test(t),ix=nuc?bw*.15:0;return `<rect x="${x+ix}" y="${y}" width="${bw-ix*2}" height="50" rx="4" fill="${sup?'#ffe08a':nuc?'#b9dcae':'#f3b94d'}" stroke="#2e2620" stroke-width="2.5"/><text x="${x+bw/2}" y="${y+21}" text-anchor="middle" font-size="14" font-weight="bold" fill="#2e2620">${t}</text><text x="${x+bw/2}" y="${y+40}" text-anchor="middle" font-size="12" fill="#2e2620">${d}</text>${sup&&!/Super/.test(boxes[j-1]||'Super')?`<path d="M${x} ${y+52}h${bw}" stroke="#555" stroke-width="5" stroke-dasharray="6 3"/>`:''}`}).join('')+`<path d="M${x+4} ${base-boxes.length*54-4}h${bw-8}" stroke="#7b828a" stroke-width="8"/><path d="M${x} ${base}h${bw}" stroke="#5e3b12" stroke-width="5"/><text x="${x+bw/2}" y="${H-10}" text-anchor="middle" font-size="13" font-weight="bold" fill="#2e2620">${place}</text>`}).join('')}</svg>`};
+const Su='Super|honey',Br='Brood box|queen + brood',Em='New box|empty frames',Qb='New box|QUEEN here',Old='Old brood box|brood, no queen';
 const G=[
 ['Prevent: give space (before queen cells)',[
- ['Inspect every 7 days from April to July. Look along frame edges and bottoms.',[['Your hive',['Brood box']]]],
- ['Add a super above a queen excluder before the bees run out of room.',[['Your hive',['Brood box','Super']]]],
- ['If the brood box is full, add a second brood box.',[['Your hive',['Brood box','Brood box','Super']]]]]],
+ ['Every 7 days from April to July, check frames for queen cells.',[['Your hive',[Br]]]],
+ ['Before the bees run short of room, put a queen excluder on the brood box and a super above it.',[['Your hive',[Br,Su]]]],
+ ['If the brood box is full, add a second brood box under the excluder.',[['Your hive',[Br,'Extra brood box|more room',Su]]]]]],
+['Demaree: split the brood within one hive',[
+ ['Move the old brood box aside. Put a new box of empty comb on the floor.',[['Original spot',[Em]],['Set aside',['Brood box|queen + brood']]]],
+ ['Find the queen. Move her, on one frame of brood with no queen cells, into the new box.',[['Original spot',[Qb]],['Set aside',[Old]]]],
+ ['Add an excluder, then the supers.',[['Your hive',[Qb,Su]]]],
+ ['Put the old brood box on the very top. Remove every queen cell in it.',[['Your hive',[Qb,Su,Old]]]],
+ ['After 5 to 7 days, check the top box again and remove all new queen cells.',[['Your hive',[Qb,Su,'Old brood box|NO queen cells']]]],
+ ['After about 3 weeks the top brood has hatched. Use that box for honey or remove it.',[['Your hive',[Qb,Su,'Top box|brood hatched']]]]]],
 ['Artificial swarm (Pagden): queen cells seen',[
- ['Move the old hive at least 1 m to one side. Put an empty box with frames on the original spot.',[['Original spot',['New box']],['Moved aside',['Old brood']]]],
- ['Find the queen. Move her, on a frame with no queen cells, into the new box. Put the excluder and supers on it.',[['Original spot',['Queen','Super']],['Moved aside',['Cells + brood']]]],
- ['Flying bees return to the queen. In the old box keep one good queen cell.',[['Queen hive',['Queen','Super']],['New queen',['1 cell']]]],
- ['After 7 days, move the old box to the other side of the queen hive. Then leave it 3 to 4 weeks.',[['New queen',['1 cell']],['Queen hive',['Queen','Super']]]]]],
+ ['Move the old hive at least 1 m aside. Put a new box of frames on the original spot.',[['Original spot',[Em]],['Moved aside',['Old brood box|queen + cells']]]],
+ ['Find the queen. Move her, on a frame with no queen cells, into the new box. Put excluder and supers on it.',[['Original spot',[Qb,Su]],['Moved aside',['Old brood box|queen cells']]]],
+ ['Flying bees return to the queen. In the old box keep one good queen cell.',[['Original spot',[Qb,Su]],['Moved aside',['Old brood box|keep 1 cell']]]],
+ ['After 7 days, move the old box to the other side of the queen hive. Leave it 3 to 4 weeks.',[['Other side',['Old brood box|new queen']],['Original spot',[Qb,Su]]]]]],
 ['Nucleus method: keep the old queen in a nuc',[
- ['Put the queen, 2 brood frames without queen cells, 2 food frames and extra shaken bees in a nuc.',[['Main hive',['Brood box','Super']],['Nuc',['Queen']]]],
- ['Close the nuc entrance loosely with grass and stand it well away.',[['Main hive',['Brood box','Super']],['Nuc',['Queen']]]],
- ['In the main hive keep one good open queen cell. After 7 days remove any new ones, then leave it alone.',[['Main hive',['1 cell','Super']],['Nuc',['Queen']]]]]],
+ ['Put the queen, 2 brood frames without queen cells, 2 food frames and extra shaken bees in a nuc.',[['Main hive',['Brood box|queen cells',Su]],['Small hive',['Nuc|QUEEN']]]],
+ ['Close the nuc entrance loosely with grass and stand it well away.',[['Main hive',['Brood box|queen cells',Su]],['Well away',['Nuc|QUEEN']]]],
+ ['In the main hive keep one good open queen cell. After 7 days remove any new ones, then leave it alone.',[['Main hive',['Brood box|keep 1 cell',Su]],['Well away',['Nuc|QUEEN']]]]]],
 ['After a swarm has left',[
- ['If it is safe to reach, shake or brush the cluster into a box. Leave it nearby with a gap until evening.',[['Swarm box',['Swarm']]]],
- ['Hive the swarm in a box of foundation. Feed syrup after a day or two.',[['Swarm hive',['Swarm']]]],
- ['Check the parent hive. Keep one good queen cell to stop further swarms (casts).',[['Parent',['1 cell','Super']],['Swarm hive',['Swarm']]]],
- ['Wait about 3 to 4 weeks, then look for eggs from the new queen.',[['Parent',['New queen','Super']]]]]]];
+ ['If it is safe to reach, shake or brush the cluster into a box. Leave it nearby with a gap until evening.',[['Nearby',['Swarm box|swarm']]]],
+ ['Hive the swarm in a box of foundation. Feed syrup after a day or two.',[['New hive',['Brood box|swarm']]]],
+ ['Check the parent hive. Keep one good queen cell to stop further swarms.',[['Parent hive',['Brood box|keep 1 cell',Su]],['New hive',['Brood box|swarm']]]],
+ ['Wait 3 to 4 weeks, then look for eggs from the new queen.',[['Parent hive',['Brood box|look for eggs',Su]]]]]]];
 Object.assign(actions,{guide:()=>{open('Swarm options','<small>Do not remove supersedure cells (often mid-frame) without checking: the colony may be replacing its queen.</small>'+G.map(([t,st])=>`<details class="card"><summary><b>${t}</b></summary>${st.map(([w,p],i)=>`<p>${i+1}. ${w}</p>${pic(p,w)}`).join('')}</details>`).join(''),()=>{});$('f').lastElementChild.innerHTML='<button class="p" value="x" formnovalidate>Close</button>'}});
 const log1=actions.log;
 actions.log=id=>{log1(id);$('f').querySelector('fieldset').insertAdjacentHTML('beforebegin',r('swarmed'))};
@@ -303,7 +312,8 @@ const draw0=draw;draw=()=>{draw0();covers()};
 document.addEventListener('change',async e=>{const id=e.target.dataset?.up;if(!id||!e.target.files[0])return;try{const b=await shrink(e.target.files[0]);await store('readwrite',o=>o.put(b,'cover-'+id));draw()}catch{alert('That picture could not be saved.')}});
 async function photo(t){let b=await store('readonly',o=>o.get('dis-'+t));if(b)return b;
  const j=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+t)).json(),r=await fetch(j.thumbnail.source);if(!r.ok)throw 0;b=await r.blob();await store('readwrite',o=>o.put(b,'dis-'+t));return b}
-document.addEventListener('toggle',async e=>{const d=e.target,t=d.dataset?.wiki;if(!t||!d.open)return;const box=d.querySelector('.ph');if(t=='European_foulbrood'){box.innerHTML='<img src="https://www.nationalbeeunit.com/assets/Media/Pages/2_Diseases_and_Pests/Foulbrood/Various-stages-of-EFB__ResizedImageWzYwMCwyMzBd.jpg" alt="Stages of European foulbrood" style="width:100%"><small>Photo: National Bee Unit, Crown copyright</small>';return}
+document.addEventListener('toggle',async e=>{const d=e.target,t=d.dataset?.wiki;if(!t||!d.open)return;const box=d.querySelector('.ph');const base='https://www.nationalbeeunit.com/assets/Media/Pages/2_Diseases_and_Pests/',shot={European_foulbrood:'Foulbrood/Various-stages-of-EFB__ResizedImageWzYwMCwyMzBd.jpg',Sacbrood_virus:'Other-bee-diseases/sacbrood-images__ResizedImageWzYwMCwyNTld.png',Chalkbrood:'Other-bee-diseases/chalkbrood-images__ResizedImageWzYwMCwyNzhd.png'}[t];
+ if(shot){box.innerHTML=`<img src="${base+shot}" alt="${t.replaceAll('_',' ')}" style="width:100%"><small>Photo: National Bee Unit, Crown copyright</small>`;return}
  try{box.innerHTML=`<img src="${URL.createObjectURL(await photo(t))}" alt="${t.replaceAll('_',' ')}" style="width:100%;border-radius:12px"><small><a href="https://en.wikipedia.org/wiki/${t}" target="_blank" rel="noopener">Picture from Wikipedia</a></small>`}
  catch{box.innerHTML='<small>No saved picture yet.</small>'}},true);
 (async()=>{for(const t of WIKI)try{await photo(t)}catch{}})();
@@ -318,12 +328,6 @@ document.addEventListener('input',e=>{if(e.target.name=='date'&&$('md'))reveal()
 const al0=alerts;alerts=h=>{const a=al0(h),n=latest(h,'miteest');if(n>=(S.set?.mites??700))a.push(n>=1000?`Varroa treatment needed (about ${n} mites)`:`Varroa rising (about ${n} mites)`);return a};
 
 function pen(a,id){return `<button type="button" class="pen" data-a="${a}" data-id="${esc(id)}" aria-label="Edit">✏️</button>`}
-G.splice(1,0,['Demaree: split brood in one hive',[
- ['Find the queen. Put her on one frame of brood, with no queen cells, in a new box of empty comb on the original floor.',[['New bottom box',['Queen']]]],
- ['Add a queen excluder, then the supers.',[['Your hive',['Queen','Super']]]],
- ['Put the old brood box on top. Remove every queen cell in it.',[['Your hive',['Queen','Super','Old brood']]]],
- ['After 5 to 7 days, check the top box and remove all new queen cells.',[['Your hive',['Queen','Super','No cells']]]],
- ['About 3 weeks later the top brood has hatched. Leave it for honey or remove it.',[['Your hive',['Queen','Super','Super']]]]]]);
 const gd=actions.guide;actions.guide=()=>{gd();$('f').lastElementChild.insertAdjacentHTML('beforebegin','<p><a href="https://youtu.be/jLKMfMkNQ3M" target="_blank" rel="noopener">▶ Watch the Demaree video</a></p>')};
 const extra=(a,label,id)=>$('f').lastElementChild.insertAdjacentHTML('beforebegin',`<p>${btn(label,a,id)}</p>`);
 const ap0=actions.apiary,hi0=actions.hive,del0=actions.delap;
@@ -400,6 +404,44 @@ const draw3=draw;draw=()=>{draw3();if(!page)return;$('v').innerHTML=page();docum
 document.head.insertAdjacentHTML('beforeend','<style>.mini{min-height:42px;font-size:16px;padding:6px 14px;border-radius:30px;border:1px solid var(--honey)}</style>');
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+heard=text=>{const f=$('f');if(!f.elements.note)return;
+ const W={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,twenty:20,thirty:30};
+ const t=text.toLowerCase().replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty)\b/g,w=>W[w]);
+ const done=[],mark=(e,w)=>{if(!done.includes(w))done.push(w);e.closest('fieldset,label')?.classList.add('spoke')};
+ const pickv=(n,v,type='radio')=>{const e=[...f.querySelectorAll(`input[type=${type}][name="${n}"]`)].find(i=>i.value==v);if(e){e.checked=true;mark(e,(Q[n]?.[0]||n)+': '+v);reveal()}};
+ const put=(n,v,w)=>{const e=f.elements[n];if(e){e.value=v;mark(e,w+': '+v)}};
+ const has=re=>re.test(t),num=words=>(t.match(new RegExp('(?:'+words+')(?: count)?(?: is| of| are)? (\\d+(?:\\.\\d+)?)'))||t.match(new RegExp('(\\d+(?:\\.\\d+)?) (?:frames? (?:of )?)?(?:'+words+')')))?.[1];
+ const seen=(n,word)=>{if(has(new RegExp(`no ${word}|${word} (?:were |was )?not seen|can't see (?:the )?${word}`)))pickv(n,'Not seen');else if(has(new RegExp(`${word} (?:were |was )?(?:seen|present|spotted)|(?:saw|seen|found|spotted) (?:the |some )?${word}`)))pickv(n,'Seen')};
+ seen('queen','queen(?! cell| excluder)');seen('eggs','eggs?');seen('larvae','larvae?');seen('capped','capped brood');
+ if(has(/swarmed/))pickv('swarmed',has(/not swarmed|haven't swarmed/)?'No':'Yes');
+ if(has(/patchy/))pickv('pattern','Patchy');else if(has(/(good|solid) (brood )?pattern|pattern (is )?good/))pickv('pattern','Good');
+ for(const v of ['Weak','Medium','Strong'])if(has(new RegExp(`\\b${v.toLowerCase()} colony|(strength|colony) (is )?${v.toLowerCase()}\\b`)))pickv('strength',v);
+ if(has(/no queen cells?/))pickv('qc','No');else if(has(/queen cells?|swarm cells?|play cups?|supersedure/)){pickv('qc','Yes');for(const [w,v] of [['swarm cell','Swarm'],['play cup','Play cups'],['supersedure','Supersedure']])if(t.includes(w))pickv('qct',v,'checkbox');const c=t.match(/(\d+) (?:queen|swarm) cells?/);if(c)put('qcn',c[1],'Queen cells')}
+ const b=num('brood(?! box)');if(b)put('brood',b,'Brood frames');const st_=num('stores');if(st_)put('stores',st_,'Stores frames');
+ if(has(/no room|not enough room|no space|congested/))pickv('room','No');else if(has(/(enough|plenty of|good) (room|space)/))pickv('room','Yes');
+ const DS=[[/deformed wings?|varroa damage/,0],[/american foul/,1],[/european foul/,2],[/chalk ?brood/,3],[/sac ?brood/,4],[/nosema|dysentery/,5],[/paralysis/,6],[/wax moth/,7],[/hive beetle/,8]].filter(([re])=>has(re)&&!has(new RegExp('no (signs? of )?(?:'+re.source+')')));
+ if(DS.length||has(/health (is )?(a )?concern|disease seen/)){pickv('health','Concern');DS.forEach(([,i])=>pickv('dis',DIS[i],'checkbox'))}else if(has(/healthy|health (is )?good|no (sign of )?disease/))pickv('health','Good');
+ const mites=(t.match(/(\d+) (?:varroa )?mites/)||t.match(/mite (?:count|drop|total)(?: is| of)? (\d+)/))?.[1],days=t.match(/(\d+) days?/)?.[1];
+ if(mites){pickv('varroa','Yes');put('mites',mites,'Mites')}if(days&&(mites||f.elements.mites?.value)){put('mitedays',days,'Days');reveal()}
+ for(const v of ['Calm','Defensive','Aggressive'])if(t.includes(v.toLowerCase()))pickv('temper',v);
+ const rate=t.match(/(?:temper|temperament|rating) (?:is )?(10|[1-9])\b/);if(rate){pickv('temper','Rating');const e=[...f.querySelectorAll('[name=rating]')].find(i=>parseInt(i.value)==rate[1]);if(e){e.checked=true;mark(e,'Rating: '+rate[1])}}
+ const feed=S.feeds.find(x=>t.includes(x.toLowerCase().split(' ')[0]));
+ if(has(/no feed|not fed|didn't feed/))pickv('feed','No');else if(has(/\b(fed|feed|feeding)\b/)||feed&&has(/syrup|fondant|sugar/)){pickv('feed','Yes');if(feed)pickv('feedtype',feed);
+  const a=t.match(/(\d+(?:\.\d+)?) ?(kilos?|kilograms?|kg|grams?|g|litres?|liters?|millilitres?|ml)\b/);if(a){put('amt',a[1],'Amount');put('unit',/^k/.test(a[2])?'kg':/^(ml|milli)/.test(a[2])?'ml':/^l/.test(a[2])?'litres':'g','Unit')}}
+ for(const m of t.matchAll(/(added|removed|took off|put on) (?:a |an |the |(\d+) )?(super|queen excluder|brood box|eke|rapid feeder|contact feeder)/g)){const k=KIT.find(x=>x.toLowerCase()==m[3]);for(let i=0;i<(+m[2]||1);i++){$('ke').value=k;actions.kit(/added|put/.test(m[1])?'Added':'Removed')}done.push(m[0])}
+ const sp=t.match(/(\d+) supers? (?:on|in total)|supers? (?:on (?:the )?hive )?(?:now )?(?:is |are )?(\d+)/);if(sp&&!has(/added|removed|took off|put on/))put('supers',sp[1]||sp[2],'Supers');
+ for(const [w,n] of [['heavy','hh'],['medium','hm'],['light','hl']]){const m=t.match(new RegExp(`(\\d+) ${w} supers?`));if(m){pickv('hashoney','Yes');put(n,m[1],w+' supers');f.elements[n].dispatchEvent(new Event('input',{bubbles:true}))}}
+ f.elements.note.value=(f.elements.note.value+' '+text).trim();
+ if($('hd'))$('hd').textContent=`Heard: “${text}”. ${done.length?'Filled in: '+done.join(', '):'Nothing matched, added to comments.'}`};
+startRec=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Voice is not supported in this browser. Try Chrome.');
+ const x=new R();rec=x;x.lang='en-GB';x.interimResults=true;
+ x.onresult=e=>{const res=e.results[e.results.length-1];if(res.isFinal)heard(res[0].transcript);else if($('hd'))$('hd').textContent='Listening: '+res[0].transcript};
+ x.onerror=e=>{if(e.error!='no-speech'){alert('Voice stopped: '+e.error);stopRec()}};
+ x.onend=()=>{if(rec===x)try{x.start()}catch{stopRec()}};x.start();$('mic').textContent='Stop recording'};
+const log6=actions.log;actions.log=id=>{log6(id);$('mic').closest('p').insertAdjacentHTML('afterend','<div class="vbar" id="hd">Say for example: “queen seen, eggs seen, brood 6, stores 3, no queen cells, healthy, calm, added a super”.</div>')};
+navigator.storage?.persist?.();
+document.head.insertAdjacentHTML('beforeend','<style>.spoke{background:#fdf0c4;border-radius:8px}.vbar{position:sticky;top:0;z-index:5;background:#fff4cf;border:2px solid var(--honey);border-radius:12px;padding:8px;font-size:15px;color:#2e2620}</style>');
+
 const hvsim=views.Hives;views.Hives=()=>hvsim().replace('leave this screen.</small></details>','leave this screen.</small></details><div class="card"><button type="button" class="p" data-a="vhm">🐝 Virtual Hive Manager</button><small>Practise inspections without real bees.</small></div>');
 actions.vhm=()=>{if(window.VHM)return window.VHM();const e=document.createElement('script');e.src='sim.js';e.onload=()=>window.VHM();e.onerror=()=>{e.remove();alert('Could not load. Check sim.js is uploaded and you are online.')};document.head.append(e)};
 draw();
