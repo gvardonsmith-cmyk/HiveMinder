@@ -183,7 +183,7 @@ function swarm(h){const l=byDate(h.logs),x=l.at(-1),m=new Date().getMonth()+1;
  const br=l.filter(i=>i.brood!==''&&i.brood!=null),b=br.at(-1),a=br.at(-2),cap=h.brood=='Double brood'?14:8;
  if(x.swarmed=='Yes')return {c:'#6b3fa0',t:'Swarmed: check the colony',why:['Recorded as swarmed']};
  if(x.qc=='Swarm')add(70,'Swarm queen cells seen');if(x.qc=='Play cups')add(20,'Play cups seen');
- if(x.room=='No')add(20,'Not enough room');
+ if(tight(x))add(20,'Not enough room');
  if(b&&+b.brood>=cap)add(15,`Brood nest is full (${+b.brood} frames)`);
  if(a&&b.brood-a.brood>=2&&new Date(b.date)-new Date(a.date)<=21*864e5)add(15,`Brood growing fast (${+a.brood} to ${+b.brood} frames)`);
  if(h.qyear&&new Date().getFullYear()-h.qyear>=2)add(10,'Queen is 2 or more years old');
@@ -305,7 +305,7 @@ Object.assign(N,{hframes:'Honey frames',hh:'Heavy supers',hm:'Medium supers',hl:
 S.kg??=[12,7,3];
 function weigh(a,b,c){const kg=(+a||0)*S.kg[0]+(+b||0)*S.kg[1]+(+c||0)*S.kg[2];return `${Math.round(kg)} kg (${Math.round(kg*2.2046)} lb)`}
 document.addEventListener('input',e=>{if(['hh','hm','hl'].includes(e.target.name)){const f=$('f').elements;$('hw').textContent='Estimated honey: '+weigh(f.hh.value,f.hm.value,f.hl.value)}});
-const brief=x=>[...(x.miteest?[varroa(x.mites,x.mitedays,x.date).text]:[]),nice(x.date)+' '+(x.time||''),'Queen: '+(x.queen||'not recorded'),'Brood: '+(x.brood||'-'),'Stores: '+(x.stores||'-'),'Enough room: '+(x.room||'-'),'Equipment: '+((x.kit||[]).join(', ')||'no change')].map(esc).join('<br>');
+const brief=x=>[...(x.miteest?[varroa(x.mites,x.mitedays,x.date).text]:[]),nice(x.date)+' '+(x.time||''),'Queen: '+(x.queen||'not recorded'),'Brood: '+(x.brood||'-'),'Stores: '+(x.stores||'-'),'Room (frames): '+(x.room||'-'),'Equipment: '+((x.kit||[]).join(', ')||'no change')].map(esc).join('<br>');
 const cover=(id,what)=>`<label class="cov" aria-label="Add ${what} picture"><span>+ Photo</span><img data-cov="${esc(id)}" alt="" hidden><input type="file" accept="image/*" data-up="${esc(id)}" hidden></label>`;
 async function covers(){for(const i of document.querySelectorAll('[data-cov]')){try{const b=await store('readonly',o=>o.get('cover-'+i.dataset.cov));if(b){i.src=URL.createObjectURL(b);i.hidden=false;i.previousElementSibling.hidden=true}}catch{}}}
 const draw0=draw;draw=()=>{draw0();covers()};
@@ -366,9 +366,9 @@ const an3=views.Analysis;views.Analysis=()=>an3()+'<h2>Inspection history</h2>'+
 
 Object.assign(Q,{larvae:['Larvae',['Seen','Not seen']],capped:['Capped brood',['Seen','Not seen']],pattern:['Brood pattern',['Good','Patchy']],strength:['Colony strength',['Weak','Medium','Strong']]});
 LABEL.apiary='Apiary at the time';
-const rv3=reveal;reveal=()=>{rv3();$('f').querySelectorAll('textarea[name$="_info"]').forEach(t=>{if(t.dataset.icon)return;t.dataset.icon=1;t.hidden=!t.value;const b=document.createElement('button');b.type='button';b.className='mini';b.textContent='📝';b.setAttribute('aria-label','Add a note');b.onclick=()=>{t.hidden=!t.hidden;if(!t.hidden)t.focus()};t.before(b)})};
+const rv3=reveal;reveal=()=>{rv3();$('f').querySelectorAll('textarea[name$="_info"]').forEach(t=>{if(t.dataset.icon)return;t.dataset.icon=1;t.hidden=!t.value;const b=document.createElement('button');b.type='button';b.className='mini';b.textContent='Add note';b.setAttribute('aria-label','Add a note');b.onclick=()=>{t.hidden=!t.hidden;if(!t.hidden)t.focus()};t.before(b)})};
 const log4=actions.log;actions.log=id=>{log4(id);const h=S.hives.find(x=>x.id==id),f=submit;
- $('f').querySelector('[name=brood]').closest('label').insertAdjacentHTML('beforebegin',['larvae','capped','pattern','strength'].map(k=>r(k)).join(''));
+ $('f').querySelector('[name=brood]').closest('label').insertAdjacentHTML('beforebegin',['pattern','strength'].map(k=>r(k)).join(''));
  submit=d=>{f(d);h.logs.at(-1).apiary=apName(h)}};
 const apName=h=>S.apiaries.find(a=>a.id==h.apiary)?.name||'';
 let page=null;
@@ -394,7 +394,7 @@ function report(title,hs,all){const logs=hs.flatMap(h=>byDate(h.logs).map(x=>({.
   else{const c={};m.forEach(x=>[].concat(x[k]).forEach(v=>c[v]=(c[v]||0)+1));body=Object.entries(c).map(([v,n])=>`<div class="row"><span>${esc(v)}</span><b>${n}</b></div>`).join('')+`<small>Latest: ${esc([].concat(m.at(-1)[k]).join(', '))}</small>`}
   out+=`<details class="card"><summary>${esc(label(k)||k)} (${m.length})</summary>${body}</details>`}
  const pair=(t,a,b)=>{const m=logs.filter(a);return `<p>${t}: ${m.length?`${m.filter(b).length} of ${m.length}`:'none recorded'}</p>`};
- out+='<h2>Possible links</h2>'+card(logs.length<5?'Not enough data to look for links (5 inspections needed).':pair('Swarm cells recorded with no room',x=>x.qc=='Swarm',x=>x.room=='No')+pair('Health concerns with 700+ estimated mites',x=>x.health=='Concern',x=>x.miteest>=700)+pair('Defensive or aggressive with under 3 stores frames',x=>['Defensive','Aggressive'].includes(x.temper),x=>x.stores&&x.stores<3)+'<small>Things happening together does not prove one causes the other.</small>');
+ out+='<h2>Possible links</h2>'+card(logs.length<5?'Not enough data to look for links (5 inspections needed).':pair('Swarm cells recorded with no room',x=>x.qc=='Swarm',tight)+pair('Health concerns with 700+ estimated mites',x=>x.health=='Concern',x=>x.miteest>=700)+pair('Defensive or aggressive with under 3 stores frames',x=>['Defensive','Aggressive'].includes(x.temper),x=>x.stores&&x.stores<3)+'<small>Things happening together does not prove one causes the other.</small>');
  if(all&&S.costs.length)out+=card(`Costs recorded: £${S.costs.reduce((n,c)=>n+ +c.amt,0).toFixed(2)}`);return out}
 const an4=views.Analysis;views.Analysis=()=>{place();return '<h2>Analysis</h2>'+card(btn('All apiaries together','rep','all','p'))+S.apiaries.map(a=>card(`<b>${esc(a.name)}</b><p>${btn('Analyse apiary','rep','a:'+a.id,'p')}</p>${S.hives.filter(h=>h.apiary==a.id).map(h=>btn(esc(h.name),'rep','h:'+h.id)).join(' ')}`)).join('')+`<details class="card"><summary>Warnings, swarm watch and download</summary>${an4()}</details>`};
 const go=p=>{page=p;draw();scrollTo(0,0)};
@@ -412,13 +412,13 @@ heard=text=>{const f=$('f');if(!f.elements.note)return;
  const put=(n,v,w)=>{const e=f.elements[n];if(e){e.value=v;mark(e,w+': '+v)}};
  const has=re=>re.test(t),num=words=>(t.match(new RegExp('(?:'+words+')(?: count)?(?: is| of| are)? (\\d+(?:\\.\\d+)?)'))||t.match(new RegExp('(\\d+(?:\\.\\d+)?) (?:frames? (?:of )?)?(?:'+words+')')))?.[1];
  const seen=(n,word)=>{if(has(new RegExp(`no ${word}|${word} (?:were |was )?not seen|can't see (?:the )?${word}`)))pickv(n,'Not seen');else if(has(new RegExp(`${word} (?:were |was )?(?:seen|present|spotted)|(?:saw|seen|found|spotted) (?:the |some )?${word}`)))pickv(n,'Seen')};
- seen('queen','queen(?! cell| excluder)');seen('eggs','eggs?');seen('larvae','larvae?');seen('capped','capped brood');
+ seen('queen','queen(?! cell| excluder)');seen('eggs','eggs?');
  if(has(/swarmed/))pickv('swarmed',has(/not swarmed|haven't swarmed/)?'No':'Yes');
  if(has(/patchy/))pickv('pattern','Patchy');else if(has(/(good|solid) (brood )?pattern|pattern (is )?good/))pickv('pattern','Good');
  for(const v of ['Weak','Medium','Strong'])if(has(new RegExp(`\\b${v.toLowerCase()} colony|(strength|colony) (is )?${v.toLowerCase()}\\b`)))pickv('strength',v);
  if(has(/no queen cells?/))pickv('qc','No');else if(has(/queen cells?|swarm cells?|play cups?|supersedure/)){pickv('qc','Yes');for(const [w,v] of [['swarm cell','Swarm'],['play cup','Play cups'],['supersedure','Supersedure']])if(t.includes(w))pickv('qct',v,'checkbox');const c=t.match(/(\d+) (?:queen|swarm) cells?/);if(c)put('qcn',c[1],'Queen cells')}
  const b=num('brood(?! box)');if(b)put('brood',b,'Brood frames');const st_=num('stores');if(st_)put('stores',st_,'Stores frames');
- if(has(/no room|not enough room|no space|congested/))pickv('room','No');else if(has(/(enough|plenty of|good) (room|space)/))pickv('room','Yes');
+ const rm=has(/no room|no space|congested/)?'0':num('room');if(rm)put('room',rm,'Frames with room');
  const DS=[[/deformed wings?|varroa damage/,0],[/american foul/,1],[/european foul/,2],[/chalk ?brood/,3],[/sac ?brood/,4],[/nosema|dysentery/,5],[/paralysis/,6],[/wax moth/,7],[/hive beetle/,8]].filter(([re])=>has(re)&&!has(new RegExp('no (signs? of )?(?:'+re.source+')')));
  if(DS.length||has(/health (is )?(a )?concern|disease seen/)){pickv('health','Concern');DS.forEach(([,i])=>pickv('dis',DIS[i],'checkbox'))}else if(has(/healthy|health (is )?good|no (sign of )?disease/))pickv('health','Good');
  const mites=(t.match(/(\d+) (?:varroa )?mites/)||t.match(/mite (?:count|drop|total)(?: is| of)? (\d+)/))?.[1],days=t.match(/(\d+) days?/)?.[1];
@@ -438,9 +438,71 @@ startRec=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;i
  x.onresult=e=>{const res=e.results[e.results.length-1];if(res.isFinal)heard(res[0].transcript);else if($('hd'))$('hd').textContent='Listening: '+res[0].transcript};
  x.onerror=e=>{if(e.error!='no-speech'){alert('Voice stopped: '+e.error);stopRec()}};
  x.onend=()=>{if(rec===x)try{x.start()}catch{stopRec()}};x.start();$('mic').textContent='Stop recording'};
-const log6=actions.log;actions.log=id=>{log6(id);$('mic').closest('p').insertAdjacentHTML('afterend','<div class="vbar" id="hd">Say for example: “queen seen, eggs seen, brood 6, stores 3, no queen cells, healthy, calm, added a super”.</div>')};
+const log6=actions.log;actions.log=id=>{log6(id);$('mic').closest('p').insertAdjacentHTML('afterend','<div class="vbar" id="hd">Say for example: “queen seen, eggs seen, brood 6, stores 3, room 2, no queen cells, healthy, calm, added a super”.</div>')};
 navigator.storage?.persist?.();
-document.head.insertAdjacentHTML('beforeend','<style>.spoke{background:#fdf0c4;border-radius:8px}.vbar{position:sticky;top:0;z-index:5;background:#fff4cf;border:2px solid var(--honey);border-radius:12px;padding:8px;font-size:15px;color:#2e2620}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.spoke{background:#fdf0c4;border-radius:8px}.vbar{background:#fff4cf;border:2px solid var(--honey);border-radius:12px;padding:8px;font-size:15px;color:#2e2620}</style>');
+
+Q.room[0]='Frames with room';
+function tight(x){return x.room=='No'||(x.room!=null&&x.room!==''&&+x.room<=1)}
+const log7=actions.log;
+const PLAN={prevent:['Give more space',[[7,'Check again for queen cells']]],demaree:['Demaree split',[[7,'Remove queen cells in the top box'],[21,'Top brood has hatched: use or remove that box']]],pagden:['Artificial swarm (Pagden)',[[7,'Move the old box to the other side, then leave it closed for 4 weeks'],[35,'Check the old box for eggs from its new queen']]],nuc:['Nucleus method',[[7,'Remove new queen cells, then leave the main hive closed for 4 weeks'],[35,'Check the main hive for eggs']]],swarmed:['Swarmed, now requeening',[[28,'Check for eggs from the new queen']]]};
+const plus=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toLocaleDateString('en-CA')};
+function rest(h){const starts=h.logs.filter(l=>l.swarmed=='Yes').map(l=>l.date);if(h.plan?.m=='swarmed')starts.push(h.plan.date);if(h.plan?.m=='nuc')starts.push(plus(h.plan.date,7));
+ const from=starts.sort().pop();if(!from||from>today()||h.logs.some(l=>l.date>from&&l.eggs=='Seen'))return null;const until=plus(from,28);return today()<until?{until}:null}
+const tag7=swarmTag;swarmTag=h=>{const t=swarm(h).t,w=rest(h),p=h.plan&&PLAN[h.plan.m];
+ let out=tag7(h);
+ if(w)out=`<div class="stop"><b>🚫 Requeening: do not inspect until ${nice(w.until)}</b><small>Opening now can disturb the new queen. Watch the entrance from outside.</small></div>`+out;
+ if(p){const next=p[1].find(([n])=>plus(h.plan.date,n)>=today())||p[1].at(-1),due=plus(h.plan.date,next[0]);out+=`<div class="stop plan"><b>Plan: ${p[0]}</b><small>Next, ${due<today()?'overdue since':'on'} ${nice(due)}: ${next[1]}</small>${btn('Change','plan',h.id,'mini')} ${btn('Finished','endplan',h.id,'mini')}</div>`}
+ else if(/High|Watch|Swarmed/.test(t))out+=btn('Choose a swarm method','plan',h.id,'p');
+ return out};
+const al7=alerts;alerts=h=>{const a=al7(h);return rest(h)?a.filter(x=>x!='Inspection due'):a};
+Object.assign(actions,{
+ plan:id=>{const h=S.hives.find(x=>x.id==id),cur=h.plan?.m||(swarm(h).t.startsWith('Swarmed')?'swarmed':'');
+  open('Swarm plan for '+esc(h.name),Object.entries(PLAN).map(([k,[n]])=>`<label style="display:block"><input type="radio" name="m" value="${k}" required ${k==cur?'checked':''}> ${n}</label>`).join('')+field('date','Date started',h.plan?.date||today(),'date','required')+`<p>${btn('Show how to do each method','guidehere')}</p>`,d=>h.plan={m:d.m,date:d.date})},
+ guidehere:()=>{$('d').close();actions.guide()},
+ endplan:id=>{if(!confirm('Finish and remove this swarm plan?'))return;delete S.hives.find(x=>x.id==id).plan;save()}});
+actions.log=id=>{const h=S.hives.find(x=>x.id==id),w=rest(h);if(w&&!confirm(`${h.name} is requeening. Best not to inspect until ${nice(w.until)}. Inspect anyway?`))return;
+ log7(id);const f=$('f');for(const n of ['room'])f.querySelector(`[name=${n}]`)?.closest('fieldset')?.remove();
+ f.querySelector('[name=stores]').closest('label').insertAdjacentHTML('afterend',num('room','Room (number of frames with space)'))};
+document.head.insertAdjacentHTML('beforeend','<style>.stop{border:2px solid #b3261e;border-radius:12px;padding:10px;margin:10px 0}.plan{border-color:var(--honey)}</style>');
+
+const DKEY='hivemind-draft';
+function steps(){const f=$('f'),box=n=>{const e=f.querySelector(`[name="${n}"]`);return e&&(e.closest('fieldset')||e.closest('label'))},group=n=>[box(n),f.querySelector(`.panel[data-for="${n}"]`)];
+ const make=(tag,html='',cls='')=>{const e=document.createElement(tag);e.innerHTML=html;e.className=cls;return e};
+ const pages=['Queen, brood, food and space','Health','Supers and equipment','Check and save'].map((t,i)=>make('div',`<h2>${i+1} of 4: ${t}</h2>`,'step'));
+ const more=make('details','<summary><b>More details</b> (date, weather, temperament)</summary>','card'),sum=make('div','','card');
+ const add=(to,...els)=>els.forEach(e=>e&&to.appendChild(e));
+ const put=(to,...names)=>names.forEach(n=>add(to,...group(n)));
+ const sup=box('supers'),before=sup?.previousElementSibling,kitBox=$('ke').closest('fieldset'),count=$('pc');
+ add(pages[0],make('h3','Queen and brood'));put(pages[0],'queen','eggs','qc','brood','swarmed');
+ add(pages[0],make('h3','Food and space'));put(pages[0],'stores','room','feed');
+ put(more,'pattern','strength','temper','date','time','weather','temp');add(pages[0],more);
+ put(pages[1],'health','varroa');
+ add(pages[2],before,sup);put(pages[2],'hashoney');add(pages[2],kitBox);
+ add(pages[3],sum);put(pages[3],'note');add(pages[3],$('ph').closest('label'),count);
+ const bar=f.lastElementChild,nav=make('div','<button type="button">‹ Back</button><button type="button" class="p">Next ›</button>','row'),foot=make('div','','foot');
+ const [back,next]=nav.children;let at=0;
+ const summary=()=>{const d={};for(const [k,v] of new FormData(f))if(typeof v=='string'&&v)(d[k]??=[]).push(v);
+  const names={date:'Date',time:'Time',qct:'Queen cell type',dis:'Diseases',amt:'Amount fed',rating:'Temperament rating'},skip=['ke','unit','lat','lon'];
+  const rows=Object.entries(d).filter(([k])=>!skip.includes(k)).map(([k,v])=>`<p><small>${esc(names[k]||label(k)||k)}</small>${esc(v.join(', '))}</p>`).join('');
+  const miss=['queen','eggs','brood','stores'].filter(k=>!d[k]).map(k=>label(k));
+  sum.innerHTML=(miss.length?`<b class="warn">Not filled in: ${esc(miss.join(', '))}</b>`:'<b>Main checks filled in</b>')+rows+(kit.length?`<p><small>Equipment</small>${esc(kit.join(', '))}</p>`:'')};
+ const show=i=>{at=i;pages.forEach((p,n)=>p.hidden=n!=i);back.disabled=!i;next.disabled=i==3;if(i==3)summary();$('d').scrollTop=0};
+ back.onclick=()=>show(at-1);next.onclick=()=>show(at+1);
+ add(foot,nav,bar);add(f,...pages,foot);show(0)}
+const readDraft=()=>{try{return JSON.parse(localStorage.getItem(DKEY))}catch{return null}};
+const dropDraft=()=>{try{localStorage.removeItem(DKEY)}catch{}};
+let drafting=null;
+function keepDraft(){if(!drafting||!$('d').open)return;const els=[...$('f').elements].filter(e=>e.name&&e.type!='file').map(e=>[e.name,e.value,e.checked]);try{localStorage.setItem(DKEY,JSON.stringify({hive:drafting,els,kit}))}catch{}}
+function restore(d){const f=$('f');for(const [n,v,c] of d.els)for(const e of f.querySelectorAll(`[name="${n}"]`)){if(e.type=='radio'||e.type=='checkbox'){if(e.value==v)e.checked=c}else e.value=v}kit=d.kit||[];showKit();reveal()}
+const log8=actions.log;actions.log=id=>{drafting=null;$('d').open&&$('d').close();log8(id);if(!$('d').open)return;steps();
+ const d=readDraft();if(d?.hive==id&&confirm('Continue your unfinished inspection?'))restore(d);else if(d?.hive==id)dropDraft();
+ drafting=id;const f=submit;submit=x=>{drafting=null;f(x);dropDraft()}};
+for(const ev of ['input','change','click'])$('d').addEventListener(ev,()=>setTimeout(keepDraft));
+$('d').addEventListener('close',()=>drafting=null);
+$('f').addEventListener('click',e=>{if(!drafting||e.target.value!='x'||e.target.tagName!='BUTTON')return;if(confirm('Throw away this inspection?')){drafting=null;dropDraft()}else e.preventDefault()});
+const heard8=heard;heard=t=>{heard8(t);keepDraft()};
+document.head.insertAdjacentHTML('beforeend','<style>.step h2{margin:8px 0}.step h3{margin:18px 0 4px}.foot{position:sticky;bottom:-18px;background:var(--bg);padding:8px 0 4px}.foot .row{margin:4px 0}.foot button{flex:1;min-height:54px}.foot button:disabled{opacity:.35}</style>');
 
 const hvsim=views.Hives;views.Hives=()=>hvsim().replace('leave this screen.</small></details>','leave this screen.</small></details><div class="card"><button type="button" class="p" data-a="vhm">🐝 Virtual Hive Manager</button><small>Practise inspections without real bees.</small></div>');
 actions.vhm=()=>{if(window.VHM)return window.VHM();const e=document.createElement('script');e.src='sim.js';e.onload=()=>window.VHM();e.onerror=()=>{e.remove();alert('Could not load. Check sim.js is uploaded and you are online.')};document.head.append(e)};
